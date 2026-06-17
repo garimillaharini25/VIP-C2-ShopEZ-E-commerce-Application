@@ -1,0 +1,56 @@
+version: '3.8'
+
+services:
+  mongodb:
+    image: mongo:6-jammy
+    container_name: shopez-db
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+    networks:
+      - shopez-network
+    restart: always
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: shopez-backend
+    ports:
+      - "5000:5000"
+    environment:
+      - PORT=5000
+      - NODE_ENV=production
+      - MONGO_URI=mongodb://mongodb:27017/shopez
+      - CLIENT_URL=http://localhost:5173
+      - JWT_ACCESS_SECRET=shopez_secret_access_jwt_key_987654321
+      - JWT_REFRESH_SECRET=shopez_secret_refresh_jwt_key_123456789
+      - JWT_ACCESS_EXPIRES_IN=15m
+      - JWT_REFRESH_EXPIRES_IN=7d
+      - SMTP_FROM="shopEZ Support" <noreply@shopez.com>
+    depends_on:
+      - mongodb
+    networks:
+      - shopez-network
+    restart: always
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: shopez-frontend
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+    networks:
+      - shopez-network
+    restart: always
+
+volumes:
+  mongo-data:
+
+networks:
+  shopez-network:
+    driver: bridge
